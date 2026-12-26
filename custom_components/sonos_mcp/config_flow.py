@@ -1,5 +1,6 @@
 """Connect the official Sonos MCP server through HA's native OAuth flow."""
 
+import json
 import logging
 from typing import Any, override
 
@@ -108,6 +109,33 @@ def _safe_description(text: str | None) -> str | None:
     return text.strip().replace("{", "{{").replace("}", "}}")
 
 
+def _estimate_schema_tokens(tool) -> int:
+    """Rough prompt cost of this tool (name + description + JSON schema).
+
+    Agents send each tool as JSON; ~4 characters per token is a good rule of
+    thumb for JSON schemas. Good enough to compare tools, not exact.
+    """
+    payload = json.dumps(
+        {
+            "name": tool.name,
+            "description": getattr(tool, "description", None) or "",
+            "parameters": getattr(tool, "inputSchema", None) or {},
+        },
+        ensure_ascii=False,
+    )
+    return max(1, round(len(payload) / 4))
+
+
+def _field_description(tool) -> str:
+    """Server description plus the approximate prompt cost of the tool."""
+    parts = []
+    text = _safe_description(tool.description)
+    if text:
+        parts.append(text)
+    parts.append(f"Adds roughly {_estimate_schema_tokens(tool)} tokens to the agent prompt")
+    return " — ".join(parts)
+
+
 class SonosMcpOptionsFlow(OptionsFlowWithReload):
     """Pick exposed tools with one toggle per available tool.
 
@@ -147,7 +175,7 @@ class SonosMcpOptionsFlow(OptionsFlowWithReload):
                 vol.Optional(
                     tool.name,
                     default=(not allowed) or (tool.name in allowed),
-                    description=_safe_description(tool.description),
+                    description=_field_description(tool),
                 )
             ] = selector.BooleanSelector()
         return self.async_show_form(

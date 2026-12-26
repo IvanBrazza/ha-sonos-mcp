@@ -176,8 +176,8 @@ async def check():
     # Options flow: one boolean per offered tool, defaulting from the
     # current allowlist, described with the server's tool description.
     from custom_components.sonos_mcp.config_flow import SonosMcpOptionsFlow
-    tool_a = SimpleNamespace(name='play', description='Start playback {now}.')
-    tool_b = SimpleNamespace(name='pause', description=None)
+    tool_a = SimpleNamespace(name='play', description='Start playback {now}.', inputSchema={'type': 'object'})
+    tool_b = SimpleNamespace(name='pause', description=None, inputSchema={})
     integration._ALL_TOOLS['opt-entry'] = [tool_a, tool_b]
     tools_entry = SimpleNamespace(
         entry_id='opt-entry',
@@ -195,8 +195,9 @@ async def check():
     defaults = {marker.schema: marker.default() for marker in schema}
     assert defaults == {'play': True, 'pause': False}
     descriptions = {marker.schema: marker.description for marker in schema}
-    assert descriptions['play'] == 'Start playback {{now}}.'
-    assert descriptions['pause'] is None
+    assert descriptions['play'].startswith('Start playback {{now}}.')
+    assert 'tokens' in descriptions['play']
+    assert descriptions['pause'].startswith('Adds roughly')
     checks += 1
 
     # Saving stores the enabled tool names; empty selection = all tools.

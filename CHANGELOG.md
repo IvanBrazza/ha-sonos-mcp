@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2 (fork)
+
+- Options flow toggles now show the approximate token cost of each tool
+  (name + description + JSON schema) next to the server's description, so
+  you can weigh what each exposed tool adds to the agent prompt.
+
+
 ## 0.2.1 (fork)
 
 - Options flow now shows one toggle per tool offered by the Sonos MCP
