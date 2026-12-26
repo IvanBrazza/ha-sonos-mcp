@@ -9,7 +9,7 @@ from homeassistant.components.mcp.config_flow import validate_input
 from homeassistant.config_entries import (
     SOURCE_REAUTH,
     ConfigFlowResult,
-    OptionsFlow,
+    OptionsFlowWithReload,
 )
 from homeassistant.const import CONF_ACCESS_TOKEN, CONF_CLIENT_ID, CONF_TOKEN, CONF_URL
 from homeassistant.helpers.config_entry_oauth2_flow import AbstractOAuth2FlowHandler
@@ -92,7 +92,7 @@ class SonosMcpConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         return SonosMcpOptionsFlow(config_entry)
 
 
-class SonosMcpOptionsFlow(OptionsFlow):
+class SonosMcpOptionsFlow(OptionsFlowWithReload):
     """Tweak the tool allowlist without re-authenticating.
 
     The allowlist is one tool name per line. Empty means expose all
