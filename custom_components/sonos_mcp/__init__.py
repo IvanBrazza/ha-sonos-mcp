@@ -12,7 +12,7 @@ import logging
 from homeassistant.components.mcp import ModelContextProtocolAPI
 from homeassistant.components.mcp.coordinator import ModelContextProtocolCoordinator
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_ACCESS_TOKEN, CONF_CLIENT_ID, CONF_URL
+from homeassistant.const import CONF_ACCESS_TOKEN, CONF_CLIENT_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import llm
 from homeassistant.helpers.config_entry_oauth2_flow import OAuth2Session
