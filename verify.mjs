@@ -26,7 +26,7 @@ import json
 import time
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 from urllib.parse import parse_qs, urlparse
 
 import httpx
@@ -115,15 +115,35 @@ async def check():
     assert failure['errors'] == {'base': 'cannot_register'}
     checks += 1
 
-    fake_coordinator = SimpleNamespace(async_config_entry_first_refresh=AsyncMock(), data=[])
+    fake_coordinator = SimpleNamespace(async_config_entry_first_refresh=AsyncMock(), data=[], async_set_updated_data=MagicMock())
     entry = SimpleNamespace(data={'client_id': 'registered-client', 'token': {
         'access_token': 'test', 'refresh_token': 'test-refresh', 'expires_in': 3600, 'expires_at': 9999999999
-    }}, entry_id='test-entry', title='Sonos MCP', async_on_unload=lambda callback: None)
+    }}, options={}, entry_id='test-entry', title='Sonos MCP', async_on_unload=lambda callback: None)
     with patch.object(integration, 'ModelContextProtocolCoordinator', return_value=fake_coordinator), patch.object(integration.llm, 'async_register_api') as register:
         assert await integration.async_setup_entry(hass, entry)
         assert entry.runtime_data is fake_coordinator
         assert register.call_args.args[1].id == 'sonos_mcp-test-entry'
         fake_coordinator.async_config_entry_first_refresh.assert_awaited_once()
+        fake_coordinator.async_set_updated_data.assert_not_called()
+    checks += 1
+
+    # Allowlist: only listed tools survive; unlisted tools are dropped.
+    kept_tool = SimpleNamespace(name='get_now_playing')
+    dropped_tool = SimpleNamespace(name='create_playlist')
+    fake_coordinator = SimpleNamespace(
+        async_config_entry_first_refresh=AsyncMock(),
+        data=[dropped_tool, kept_tool],
+        async_set_updated_data=MagicMock(),
+    )
+    entry = SimpleNamespace(
+        data={'client_id': 'registered-client', 'token': {
+            'access_token': 'test', 'refresh_token': 'test-refresh', 'expires_in': 3600, 'expires_at': 9999999999
+        }},
+        options={'allowed_tools': 'get_now_playing\ncreate_playlist_typo'},
+        entry_id='test-entry', title='Sonos MCP', async_on_unload=lambda callback: None)
+    with patch.object(integration, 'ModelContextProtocolCoordinator', return_value=fake_coordinator), patch.object(integration.llm, 'async_register_api'):
+        assert await integration.async_setup_entry(hass, entry)
+        fake_coordinator.async_set_updated_data.assert_called_once_with([kept_tool])
     checks += 1
 
     # Native MCP 401 reauth supplies only auth_header, not the saved entry data.

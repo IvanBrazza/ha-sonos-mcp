@@ -19,5 +19,16 @@
       "cannot_connect": "Authorization completed, but Home Assistant could not connect to the Sonos MCP server.",
       "reauth_successful": "Sonos MCP was reconnected successfully."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tool allowlist",
+        "description": "One tool name per line. Only these tools are exposed to the conversation agent, which keeps prompts short. Leave empty to expose all tools. Changes apply when the entry reloads.",
+        "data": {
+          "allowed_tools": "Allowed tools"
+        }
+      }
+    }
   }
 }

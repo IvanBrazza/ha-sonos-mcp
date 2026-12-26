@@ -19,5 +19,16 @@
       "cannot_connect": "Die Autorisierung ist abgeschlossen, aber Home Assistant konnte sich nicht mit dem Sonos-MCP-Server verbinden.",
       "reauth_successful": "Sonos MCP wurde erfolgreich erneut verbunden."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Werkzeug-Whitelist",
+        "description": "Ein Werkzeugname pro Zeile. Nur diese Werkzeuge werden dem Konversationsagenten bereitgestellt, was kurze Prompts ermöglicht. Leer lassen, um alle Werkzeuge bereitzustellen. Änderungen werden beim Neuladen des Eintrags wirksam.",
+        "data": {
+          "allowed_tools": "Erlaubte Werkzeuge"
+        }
+      }
+    }
   }
 }

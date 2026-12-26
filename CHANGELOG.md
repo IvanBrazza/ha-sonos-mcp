@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 (fork)
+
+- Add an optional tool allowlist, editable via the integration's options
+  flow (Configure) without re-authenticating. One tool name per line;
+  empty means all tools (upstream behaviour). Filtered tools are dropped
+  from the list exposed to conversation agents, shrinking LLM prompts.
+
+
 ## 0.1.1
 
 - Fix reauthorization after an MCP HTTP 401: read the OAuth client ID from
