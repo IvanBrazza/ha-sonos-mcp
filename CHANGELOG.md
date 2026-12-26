@@ -1,5 +1,5 @@
 # Changelog
-## Unreleased
+## 0.2.6 (fork)
 
 - Filter the Sonos tool catalogue after every successful discovery. The
   options form continues to show disabled tools.
