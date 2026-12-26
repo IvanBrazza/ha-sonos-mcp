@@ -1,4 +1,10 @@
 # Changelog
+## 0.2.3 (fork)
+
+- Fix: descriptions and token estimates were passed via schema field
+  metadata, which the config-flow UI ignores. The catalogue (tool,
+  description, approximate token cost) now renders in the step
+  description above the toggles.
 
 ## 0.2.2 (fork)
 

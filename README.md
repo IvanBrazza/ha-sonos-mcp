@@ -59,8 +59,8 @@ existing config entry; it contains the registered client ID and OAuth tokens.
 
 Under **Settings → Devices & services → Sonos MCP → Configure**, every tool
 the Sonos MCP server offers gets a toggle with the tool's own description.
-Each toggle shows the tool description plus its approximate token cost, so
-you can see what every tool adds to the agent prompt. Tools you switch off are
+The Configure page lists every tool with its description and approximate token
+cost above the toggles, so you can see what each one adds to the agent prompt. Tools you switch off are
 dropped from the tool list shown to conversation
 agents, which shrinks Assist prompts and reduces time-to-first-token. If
 every tool is switched off, all tools are exposed (no filtering). Saving
