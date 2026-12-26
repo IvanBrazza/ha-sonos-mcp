@@ -68,68 +68,68 @@ multi-line text field keep working; the format migrates on the next save.
 
 ## Tool reference
 
-Approximate prompt cost of each tool (name + description + JSON schema, measured against the live Sonos server, Dec 2026). Estimates use a chars/4 heuristic: fine for comparing tools, not exact token counts.
+Prompt cost of each tool, measured with a BPE tokenizer (cl100k) against the actual tools[] entry sent to the LLM: full JSON schema, function wrapper included. Your model tokenizer may differ by roughly 10%.
 
 ### Discovery
 
 | Tool | ~Tokens | What it does |
 | --- | --- | --- |
-| get_households_and_groups_and_players | 258 | Households, groups (with playback state) and players with capabilities/models. Call it first, and again after any grouping change — group IDs go stale. |
-| get_registered_music_services | 98 | Music services set up on the household. |
+| get_households_and_groups_and_players | 235 | Households, groups (with playback state) and players with capabilities/models. Call it first, and again after any grouping change — group IDs go stale. |
+| get_registered_music_services | 129 | Music services set up on the household. |
 
 ### Playback control
 
 | Tool | ~Tokens | What it does |
 | --- | --- | --- |
-| resume | 88 | Unpause / continue playback on a group. |
-| pause | 76 | Pause playback on a group. |
-| skip_to_next_track | 42 | Skip to the next track. |
-| skip_to_previous_track | 46 | Skip to the previous track. |
-| seek | 65 | Jump to an absolute time or +/-delta within the current track. |
-| get_now_playing | 120 | What is playing: source, track/artist/album/duration, next track. Call it every time the user asks. |
-| get_shuffle_repeat_crossfade | 52 | Shuffle, repeat and crossfade settings for a group. |
-| set_shuffle_repeat_crossfade | 124 | Change shuffle/repeat/repeat_one/crossfade; applies from the next track. |
-| get_night_sound_and_speech_enhancement | 123 | Night Sound / Speech Enhancement state (soundbars only). |
-| set_night_sound_and_speech_enhancement | 122 | Set Night Sound / Speech Enhancement (soundbars only). |
+| resume | 123 | Unpause / continue playback on a group. |
+| pause | 112 | Pause playback on a group. |
+| skip_to_next_track | 86 | Skip to the next track. |
+| skip_to_previous_track | 87 | Skip to the previous track. |
+| seek | 182 | Jump to an absolute time or +/-delta within the current track. |
+| get_now_playing | 150 | What is playing: source, track/artist/album/duration, next track. Call it every time the user asks. |
+| get_shuffle_repeat_crossfade | 93 | Shuffle, repeat and crossfade settings for a group. |
+| set_shuffle_repeat_crossfade | 209 | Change shuffle/repeat/repeat_one/crossfade; applies from the next track. |
+| get_night_sound_and_speech_enhancement | 144 | Night Sound / Speech Enhancement state (soundbars only). |
+| set_night_sound_and_speech_enhancement | 195 | Set Night Sound / Speech Enhancement (soundbars only). |
 
 ### Starting content
 
 | Tool | ~Tokens | What it does |
 | --- | --- | --- |
-| play_track | 22 | Play a specific track. |
-| play_album | 22 | Play an album. |
-| play_artist | 28 | Play an artist mix. |
-| play_playlist | 42 | Play a music-service playlist. |
-| play_radio | 181 | Play a named live radio station or hosted show. |
-| play_station | 137 | Play an endless station generated from a seed (artist/track/name). |
-| play_sonos_playlist | 53 | Play a Sonos-app playlist (ID from get_sonos_playlists). |
-| play_sonos_favorite | 39 | Play a Sonos favorite (ID from get_sonos_favorites). |
-| play_player_line_in | 116 | Play a player line-in source (turntable etc.) on a group. |
-| get_sonos_favorites | 123 | List Sonos favorites (name + ID). |
-| get_sonos_playlists | 100 | List Sonos playlists (name, ID, track count). |
+| play_track | 179 | Play a specific track. |
+| play_album | 205 | Play an album. |
+| play_artist | 191 | Play an artist mix. |
+| play_playlist | 259 | Play a music-service playlist. |
+| play_radio | 443 | Play a named live radio station or hosted show. |
+| play_station | 398 | Play an endless station generated from a seed (artist/track/name). |
+| play_sonos_playlist | 169 | Play a Sonos-app playlist (ID from get_sonos_playlists). |
+| play_sonos_favorite | 160 | Play a Sonos favorite (ID from get_sonos_favorites). |
+| play_player_line_in | 200 | Play a player line-in source (turntable etc.) on a group. |
+| get_sonos_favorites | 153 | List Sonos favorites (name + ID). |
+| get_sonos_playlists | 135 | List Sonos playlists (name, ID, track count). |
 
 ### Volume
 
 | Tool | ~Tokens | What it does |
 | --- | --- | --- |
-| get_player_volume | 64 | Volume and mute state of a single player. |
-| set_player_volume | 84 | Set player volume (does not change mute). |
-| adjust_player_volume | 88 | Turn player volume up/down by a delta. |
-| set_player_mute | 58 | Mute/unmute a single player. |
-| get_group_volume | 80 | Volume and mute state of a group (average of its players). |
-| set_group_volume | 141 | Set group volume; scales players proportionally, unmutes if muted. |
-| adjust_group_volume | 146 | Turn group volume up/down proportionally; unmutes if muted. |
-| set_group_mute | 59 | Mute/unmute all players in a group. |
+| get_player_volume | 101 | Volume and mute state of a single player. |
+| set_player_volume | 137 | Set player volume (does not change mute). |
+| adjust_player_volume | 144 | Turn player volume up/down by a delta. |
+| set_player_mute | 121 | Mute/unmute a single player. |
+| get_group_volume | 113 | Volume and mute state of a group (average of its players). |
+| set_group_volume | 185 | Set group volume; scales players proportionally, unmutes if muted. |
+| adjust_group_volume | 191 | Turn group volume up/down proportionally; unmutes if muted. |
+| set_group_mute | 122 | Mute/unmute all players in a group. |
 
 ### Grouping
 
 | Tool | ~Tokens | What it does |
 | --- | --- | --- |
-| add_players_to_group | 213 | Add players to a group (they adopt its audio). Re-call discovery afterwards. |
-| remove_players_from_group | 171 | Remove players (they stop; the rest continues). Re-call discovery afterwards. |
-| move_audio_to_players | 253 | Move current audio to a new set of players, atomically. Re-call discovery afterwards. |
+| add_players_to_group | 255 | Add players to a group (they adopt its audio). Re-call discovery afterwards. |
+| remove_players_from_group | 216 | Remove players (they stop; the rest continues). Re-call discovery afterwards. |
+| move_audio_to_players | 296 | Move current audio to a new set of players, atomically. Re-call discovery afterwards. |
 
-**Totals:** exposing all 34 tools costs ~3,434 tokens of schema overhead in every agent prompt. A minimal voice set (get_households_and_groups_and_players, resume, pause, skip_to_next_track, skip_to_previous_track, get_now_playing, play_track, play_playlist, play_station) is ~831 tokens (~76% less).
+**Totals:** exposing all 34 tools costs ~6,118 tokens in tools[] plus ~378 tokens where the system prompt lists the tool names (~6,500 in total — about a third of a ~19,800-token Assist prompt). A minimal voice set (get_households_and_groups_and_players, resume, pause, skip_to_next_track, skip_to_previous_track, get_now_playing, play_track, play_playlist, play_station) is ~2,007 tokens, ~69% less.
 
 ## OAuth refresh and troubleshooting
 
