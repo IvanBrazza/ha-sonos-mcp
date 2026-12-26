@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const files = [
-  "__init__.py", "oauth.py", "config_flow.py", "manifest.json", "strings.json",
+  "__init__.py", "const.py", "oauth.py", "config_flow.py", "manifest.json", "strings.json",
   "translations/en.json", "translations/de.json",
 ].map(name => `custom_components/sonos_mcp/${name}`);
 const manifest = JSON.parse(readFileSync(new URL("custom_components/sonos_mcp/manifest.json", import.meta.url)));

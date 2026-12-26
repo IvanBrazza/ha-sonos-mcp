@@ -18,17 +18,34 @@ require a client secret. Sonos authorization is performed in the browser.
 
 ## Compatibility
 
-- Tested against Home Assistant Core **2026.9.4** / Python **3.14**.
+- Tested against Home Assistant Core **2026.12.2** / Python **3.14**.
 - Uses internal native HA MCP classes. Recheck compatibility before upgrading HA.
 - This is a custom integration, not an official Sonos or Home Assistant release.
 
 ## Install
+
+### Via HACS (recommended)
+
+1. HACS → ⋮ → Custom repositories, add `https://github.com/IvanBrazza/ha-sonos-mcp`
+   with category **Integration**.
+2. Search for **Sonos MCP** in HACS and install it.
+3. Restart Home Assistant when prompted.
+4. Add **Sonos MCP** under **Settings → Devices & services**.
+5. Sign in to Sonos in the browser and review the consent screen.
+6. Select the **Sonos MCP** tool API in the desired conversation agent's options.
+
+Updates arrive in HACS as new releases (the tag matches the manifest version).
+Keep the existing config entry when updating; it contains the registered
+client ID and OAuth tokens.
+
+### Manual
 
 1. Copy `custom_components/sonos_mcp/` into the HA configuration directory's
    `custom_components/` folder. Alternatively, extract the build ZIP into
    the HA configuration directory.
 2. Restart Home Assistant.
 3. Add **Sonos MCP** under **Settings → Devices & services**.
+
 4. Sign in to Sonos in the browser and review the consent screen.
 5. Select the **Sonos MCP** tool API in the desired conversation agent's options.
 
@@ -37,6 +54,16 @@ control playback through the selected agent and authorized Sonos tools.
 
 For an update, replace only the integration's files and restart HA. Keep the
 existing config entry; it contains the registered client ID and OAuth tokens.
+
+## Tool allowlist (fork)
+
+Under **Settings → Devices & services → Sonos MCP → Configure**, list the tool names
+to expose (one per line). Tools outside the list are dropped from the tool list
+shown to conversation agents, which shrinks Assist prompts and reduces
+time-to-first-token. Empty means all tools. Saving reloads the entry
+automatically. The integration logs kept/dropped counts and warns about
+allowlist names the server does not offer.
+
 
 ## OAuth refresh and troubleshooting
 
@@ -69,7 +96,7 @@ npm run build
 - `verify.mjs`: exercises real HA classes using synthetic credentials and
   isolated request doubles, including refresh rotation and header-only reauth.
   It does not contact a live Sonos household or validate a production token.
-- `build.mjs`: packages only the seven integration source/translation files
+- `build.mjs`: packages only the eight integration source/translation files
   into `dist/sonos-mcp-<version>.zip` and reports its SHA-256.
 - `dist/`, browser artifacts, runtime state and credentials are ignored.
 

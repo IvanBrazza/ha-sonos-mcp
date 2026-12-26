@@ -7,5 +7,6 @@
   "documentation": "https://support.sonos.com/en-us/article/control-your-sonos-system-with-ai-using-sonos-27mcp",
   "iot_class": "cloud_polling",
   "requirements": [],
+  "issue_tracker": "https://github.com/IvanBrazza/ha-sonos-mcp/issues",
   "codeowners": []
 }
