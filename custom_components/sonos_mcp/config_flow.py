@@ -12,6 +12,7 @@ from homeassistant.config_entries import (
     OptionsFlowWithReload,
 )
 from homeassistant.const import CONF_ACCESS_TOKEN, CONF_CLIENT_ID, CONF_TOKEN, CONF_URL
+from homeassistant.helpers import selector
 from homeassistant.helpers.config_entry_oauth2_flow import AbstractOAuth2FlowHandler
 
 from .const import CONF_ALLOWED_TOOLS
@@ -92,12 +93,29 @@ class SonosMcpConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         return SonosMcpOptionsFlow(config_entry)
 
 
-class SonosMcpOptionsFlow(OptionsFlowWithReload):
-    """Tweak the tool allowlist without re-authenticating.
+def _current_allowed(entry) -> set[str]:
+    """Normalise the stored allowlist (list or legacy multi-line string)."""
+    raw = entry.options.get(CONF_ALLOWED_TOOLS) or ""
+    if isinstance(raw, list):
+        return {str(name).strip() for name in raw if str(name).strip()}
+    return {name.strip() for name in raw.splitlines() if name.strip()}
 
-    The allowlist is one tool name per line. Empty means expose all
-    tools (upstream behaviour). Changes apply when the entry reloads,
-    which HA does automatically after the options flow finishes.
+
+def _safe_description(text: str | None) -> str | None:
+    """Descriptions are str.format-ed with placeholders; brace-escape tool text."""
+    if not text or not text.strip():
+        return None
+    return text.strip().replace("{", "{{").replace("}", "}}")
+
+
+class SonosMcpOptionsFlow(OptionsFlowWithReload):
+    """Pick exposed tools with one toggle per available tool.
+
+    Each tool the server offers gets a boolean field labelled with its name
+    and described with the tool's own description. Saving stores the selected
+    names under allowed_tools; an empty selection means all tools (upstream
+    behaviour). Changes apply when the entry reloads, which HA does
+    automatically after the options flow finishes.
     """
 
     def __init__(self, config_entry) -> None:
@@ -107,20 +125,31 @@ class SonosMcpOptionsFlow(OptionsFlowWithReload):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        from . import get_all_tools
+
+        tools = get_all_tools(self._config_entry)
+        if not tools:
+            return self.async_show_form(
+                step_id="init",
+                data_schema=vol.Schema({}),
+                errors={"base": "no_tools"},
+            )
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
-        current = self._config_entry.options.get(CONF_ALLOWED_TOOLS, "")
+            selected = [name for name, enabled in user_input.items() if enabled]
+            return self.async_create_entry(
+                data={CONF_ALLOWED_TOOLS: selected}
+            )
+
+        allowed = _current_allowed(self._config_entry)
+        fields: dict[Any, Any] = {}
+        for tool in tools:
+            fields[
+                vol.Optional(
+                    tool.name,
+                    default=(not allowed) or (tool.name in allowed),
+                    description=_safe_description(tool.description),
+                )
+            ] = selector.BooleanSelector()
         return self.async_show_form(
-            step_id="init",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional(
-                        CONF_ALLOWED_TOOLS,
-                        default=current,
-                        description={
-                            "suggested_value": current,
-                        },
-                    ): str,
-                }
-            ),
+            step_id="init", data_schema=vol.Schema(fields)
         )

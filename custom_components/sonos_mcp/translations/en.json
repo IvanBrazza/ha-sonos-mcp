@@ -23,12 +23,12 @@
   "options": {
     "step": {
       "init": {
-        "title": "Tool allowlist",
-        "description": "One tool name per line. Only these tools are exposed to the conversation agent, which keeps prompts short. Leave empty to expose all tools. Changes apply when the entry reloads.",
-        "data": {
-          "allowed_tools": "Allowed tools"
-        }
+        "title": "Exposed tools",
+        "description": "Choose which Sonos tools the conversation agent may use. Tools you switch off are hidden from the agent, which keeps prompts short and speeds up the first response. If every tool is switched off, all tools are exposed. Saving reloads the integration automatically."
       }
+    },
+    "error": {
+      "no_tools": "The Sonos MCP server did not return a tool list. Reconnect the integration, then try again."
     }
   }
 }
