@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1 (fork)
+
+- Options flow now shows one toggle per tool offered by the Sonos MCP
+  server, described with the tool's own description, instead of a
+  multi-line text field. Legacy multi-line allowlists still load and
+  are migrated to the list format on the next save.
+
+
 ## 0.2.0 (fork)
 
 - Add an optional tool allowlist, editable via the integration's options

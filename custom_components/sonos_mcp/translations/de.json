@@ -23,12 +23,12 @@
   "options": {
     "step": {
       "init": {
-        "title": "Werkzeug-Whitelist",
-        "description": "Ein Werkzeugname pro Zeile. Nur diese Werkzeuge werden dem Konversationsagenten bereitgestellt, was kurze Prompts ermöglicht. Leer lassen, um alle Werkzeuge bereitzustellen. Änderungen werden beim Neuladen des Eintrags wirksam.",
-        "data": {
-          "allowed_tools": "Erlaubte Werkzeuge"
-        }
+        "title": "Bereitgestellte Werkzeuge",
+        "description": "Wählen Sie, welche Sonos-Werkzeuge der Conversation-Agent nutzen darf. Deaktivierte Werkzeuge werden dem Agenten verborgen, was Prompts kürzt und die erste Antwort beschleunigt. Sind alle Werkzeuge deaktiviert, werden alle Werkzeuge bereitgestellt. Beim Speichern wird die Integration automatisch neu geladen."
       }
+    },
+    "error": {
+      "no_tools": "Der Sonos-MCP-Server hat keine Werkzeugliste geliefert. Verbinden Sie die Integration neu und versuchen Sie es erneut."
     }
   }
 }

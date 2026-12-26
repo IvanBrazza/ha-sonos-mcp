@@ -28,6 +28,20 @@ _LOGGER = logging.getLogger(__name__)
 
 type SonosMcpConfigEntry = ConfigEntry[ModelContextProtocolCoordinator]
 
+# The coordinator's data is filtered in place, so the unfiltered tool list is
+# kept here (keyed by entry id) to let the options flow show every tool.
+_ALL_TOOLS: dict[str, list] = {}
+
+
+def get_all_tools(entry: ConfigEntry) -> list:
+    """Full tool list before allowlist filtering."""
+    stored = _ALL_TOOLS.get(entry.entry_id)
+    if stored:
+        return stored
+    coordinator = getattr(entry, "runtime_data", None)
+    return list(getattr(coordinator, "data", None) or [])
+
+
 
 async def async_setup_entry(hass: HomeAssistant, entry: SonosMcpConfigEntry) -> bool:
     """Load the tool list without playing music or changing any speakers."""
@@ -41,6 +55,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: SonosMcpConfigEntry) -> 
     coordinator = ModelContextProtocolCoordinator(hass, entry, token_manager)
     await coordinator.async_config_entry_first_refresh()
 
+    _ALL_TOOLS[entry.entry_id] = list(coordinator.data or [])
+
+
     # Backport of the HA core fix in components/mcp/__init__.py: persist the
     # upstream server name so tool naming is stable. Core only applies this to
     # entries set up by its own mcp integration; this custom component sets up
@@ -52,11 +69,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: SonosMcpConfigEntry) -> 
             entry, data={**entry.data, CONF_SERVER_NAME: server_name}
         )
 
-    allowed = [
-        name.strip()
-        for name in (entry.options.get(CONF_ALLOWED_TOOLS) or "").splitlines()
-        if name.strip()
-    ]
+    raw_allowed = entry.options.get(CONF_ALLOWED_TOOLS) or ""
+    if isinstance(raw_allowed, list):
+        allowed = [str(name).strip() for name in raw_allowed if str(name).strip()]
+    else:
+        allowed = [
+            name.strip() for name in raw_allowed.splitlines() if name.strip()
+        ]
     if allowed:
         all_tools = coordinator.data or []
         kept = [tool for tool in all_tools if tool.name in allowed]
@@ -91,4 +110,5 @@ async def async_setup_entry(hass: HomeAssistant, entry: SonosMcpConfigEntry) -> 
 
 async def async_unload_entry(hass: HomeAssistant, entry: SonosMcpConfigEntry) -> bool:
     """HA owns the OAuth session and coordinator lifetime."""
+    _ALL_TOOLS.pop(entry.entry_id, None)
     return True

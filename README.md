@@ -57,12 +57,13 @@ existing config entry; it contains the registered client ID and OAuth tokens.
 
 ## Tool allowlist (fork)
 
-Under **Settings → Devices & services → Sonos MCP → Configure**, list the tool names
-to expose (one per line). Tools outside the list are dropped from the tool list
-shown to conversation agents, which shrinks Assist prompts and reduces
-time-to-first-token. Empty means all tools. Saving reloads the entry
-automatically. The integration logs kept/dropped counts and warns about
-allowlist names the server does not offer.
+Under **Settings → Devices & services → Sonos MCP → Configure**, every tool
+the Sonos MCP server offers gets a toggle with the tool's own description.
+Tools you switch off are dropped from the tool list shown to conversation
+agents, which shrinks Assist prompts and reduces time-to-first-token. If
+every tool is switched off, all tools are exposed (no filtering). Saving
+reloads the entry automatically. Older installations that used the
+multi-line text field keep working; the format migrates on the next save.
 
 
 ## OAuth refresh and troubleshooting

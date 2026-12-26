@@ -149,6 +149,93 @@ async def check():
         fake_coordinator.async_set_updated_data.assert_called_once_with([kept_tool])
     checks += 1
 
+    # List-format allowlist (written by the checkbox options flow) filters
+    # the same way, and get_all_tools exposes the unfiltered list.
+    kept_tool2 = SimpleNamespace(name='get_now_playing')
+    dropped_tool2 = SimpleNamespace(name='pause')
+    fake_coordinator = SimpleNamespace(
+        async_config_entry_first_refresh=AsyncMock(),
+        data=[dropped_tool2, kept_tool2],
+        async_set_updated_data=MagicMock(),
+        server_info=SimpleNamespace(server_info=SimpleNamespace(name='Sonos MCP')),
+    )
+    entry = SimpleNamespace(
+        data={'client_id': 'registered-client', 'server_name': 'Sonos MCP', 'token': {
+            'access_token': 'test', 'refresh_token': 'test-refresh', 'expires_in': 3600, 'expires_at': 9999999999
+        }},
+        options={'allowed_tools': ['get_now_playing']},
+        entry_id='list-entry', title='Sonos MCP', async_on_unload=lambda callback: None)
+    with patch.object(integration, 'ModelContextProtocolCoordinator', return_value=fake_coordinator), patch.object(integration.llm, 'async_register_api'):
+        assert await integration.async_setup_entry(hass, entry)
+        fake_coordinator.async_set_updated_data.assert_called_once_with([kept_tool2])
+        assert integration.get_all_tools(entry) == [dropped_tool2, kept_tool2]
+    await integration.async_unload_entry(hass, entry)
+    assert 'list-entry' not in integration._ALL_TOOLS
+    checks += 1
+
+    # Options flow: one boolean per offered tool, defaulting from the
+    # current allowlist, described with the server's tool description.
+    from custom_components.sonos_mcp.config_flow import SonosMcpOptionsFlow
+    tool_a = SimpleNamespace(name='play', description='Start playback {now}.')
+    tool_b = SimpleNamespace(name='pause', description=None)
+    integration._ALL_TOOLS['opt-entry'] = [tool_a, tool_b]
+    tools_entry = SimpleNamespace(
+        entry_id='opt-entry',
+        options={'allowed_tools': ['play']},
+        runtime_data=SimpleNamespace(data=[tool_a]),
+    )
+    flow = SonosMcpOptionsFlow(tools_entry)
+    flow.hass = hass
+    flow.flow_id = 'opt-flow'
+    flow.handler = 'sonos_mcp'
+    shown = await flow.async_step_init(None)
+    assert shown['type'] == 'form'
+    schema = shown['data_schema'].schema
+    assert [marker.schema for marker in schema] == ['play', 'pause']
+    defaults = {marker.schema: marker.default() for marker in schema}
+    assert defaults == {'play': True, 'pause': False}
+    descriptions = {marker.schema: marker.description for marker in schema}
+    assert descriptions['play'] == 'Start playback {{now}}.'
+    assert descriptions['pause'] is None
+    checks += 1
+
+    # Saving stores the enabled tool names; empty selection = all tools.
+    with patch.object(flow, 'async_create_entry', return_value={'type': 'create_entry'}) as create:
+        result = await flow.async_step_init({'play': True, 'pause': False})
+    create.assert_called_once_with(data={'allowed_tools': ['play']})
+    with patch.object(flow, 'async_create_entry', return_value={'type': 'create_entry'}) as create:
+        result = await flow.async_step_init({'play': False, 'pause': False})
+    create.assert_called_once_with(data={'allowed_tools': []})
+    checks += 1
+
+    # No allowlist yet: every box starts enabled.
+    fresh_entry = SimpleNamespace(
+        entry_id='opt-fresh',
+        options={},
+        runtime_data=SimpleNamespace(data=[tool_a, tool_b]),
+    )
+    fresh_flow = SonosMcpOptionsFlow(fresh_entry)
+    fresh_flow.hass = hass
+    fresh_flow.flow_id = 'opt-fresh-flow'
+    fresh_flow.handler = 'sonos_mcp'
+    shown = await fresh_flow.async_step_init(None)
+    defaults = {marker.schema: marker.default() for marker in shown['data_schema'].schema}
+    assert defaults == {'play': True, 'pause': True}
+    checks += 1
+
+    # Empty tool list: surface a recoverable error instead of an empty form.
+    empty_entry = SimpleNamespace(
+        entry_id='opt-empty', options={},
+        runtime_data=SimpleNamespace(data=[]),
+    )
+    empty_flow = SonosMcpOptionsFlow(empty_entry)
+    empty_flow.hass = hass
+    empty_flow.flow_id = 'opt-empty-flow'
+    empty_flow.handler = 'sonos_mcp'
+    shown = await empty_flow.async_step_init(None)
+    assert shown['errors'] == {'base': 'no_tools'}
+    checks += 1
+
     # Native MCP 401 reauth supplies only auth_header, not the saved entry data.
     # Reauthorization must still use the original dynamic client registration.
     reauth_entry = SimpleNamespace(title='Sonos MCP', data={'client_id': 'saved-public-client'})
