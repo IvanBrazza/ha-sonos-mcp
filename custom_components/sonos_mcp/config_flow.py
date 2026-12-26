@@ -102,12 +102,6 @@ def _current_allowed(entry) -> set[str]:
     return {name.strip() for name in raw.splitlines() if name.strip()}
 
 
-def _safe_description(text: str | None) -> str | None:
-    """Descriptions are str.format-ed with placeholders; brace-escape tool text."""
-    if not text or not text.strip():
-        return None
-    return text.strip().replace("{", "{{").replace("}", "}}")
-
 
 def _estimate_schema_tokens(tool) -> int:
     """Rough prompt cost of this tool (name + description + JSON schema).
@@ -124,16 +118,6 @@ def _estimate_schema_tokens(tool) -> int:
         ensure_ascii=False,
     )
     return max(1, round(len(payload) / 4))
-
-
-def _field_description(tool) -> str:
-    """Server description plus the approximate prompt cost of the tool."""
-    parts = []
-    text = _safe_description(tool.description)
-    if text:
-        parts.append(text)
-    parts.append(f"Adds roughly {_estimate_schema_tokens(tool)} tokens to the agent prompt")
-    return " — ".join(parts)
 
 
 class SonosMcpOptionsFlow(OptionsFlowWithReload):
@@ -161,6 +145,7 @@ class SonosMcpOptionsFlow(OptionsFlowWithReload):
                 step_id="init",
                 data_schema=vol.Schema({}),
                 errors={"base": "no_tools"},
+                description_placeholders={"tools": ""},
             )
         if user_input is not None:
             selected = [name for name, enabled in user_input.items() if enabled]
@@ -170,14 +155,23 @@ class SonosMcpOptionsFlow(OptionsFlowWithReload):
 
         allowed = _current_allowed(self._config_entry)
         fields: dict[Any, Any] = {}
+        lines = []
         for tool in tools:
             fields[
                 vol.Optional(
                     tool.name,
                     default=(not allowed) or (tool.name in allowed),
-                    description=_field_description(tool),
                 )
             ] = selector.BooleanSelector()
+            text = (tool.description or "").strip() or "No description"
+            lines.append(
+                f"{tool.name} — {text} — ~{_estimate_schema_tokens(tool)} tokens"
+            )
+        # The config-flow UI renders field help text only from static
+        # translations, which cannot cover dynamic tool names. The step
+        # description accepts a runtime string, so the catalogue lives there.
         return self.async_show_form(
-            step_id="init", data_schema=vol.Schema(fields)
+            step_id="init",
+            data_schema=vol.Schema(fields),
+            description_placeholders={"tools": chr(10).join(lines)},
         )
