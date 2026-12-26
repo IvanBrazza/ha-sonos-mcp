@@ -194,9 +194,8 @@ async def check():
     assert [marker.schema for marker in schema] == ['play', 'pause']
     defaults = {marker.schema: marker.default() for marker in schema}
     assert defaults == {'play': True, 'pause': False}
-    catalogue = shown['description_placeholders']['tools']
-    assert catalogue.startswith('play — Start playback {now}. — ~')
-    assert 'pause — No description — ~' in catalogue
+    assert shown.get('description_placeholders') is None
+    assert 'play' in {marker.schema for marker in schema}
     checks += 1
 
     # Saving stores the enabled tool names; empty selection = all tools.

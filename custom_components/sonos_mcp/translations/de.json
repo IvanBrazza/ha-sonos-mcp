@@ -24,7 +24,7 @@
     "step": {
       "init": {
         "title": "Bereitgestellte Werkzeuge",
-        "description": "Wählen Sie, welche Sonos-Werkzeuge der Conversation-Agent nutzen darf. Deaktivierte Werkzeuge werden dem Agenten verborgen, was Prompts kürzt und die erste Antwort beschleunigt. Sind alle Werkzeuge deaktiviert, werden alle Werkzeuge bereitgestellt. Beim Speichern wird die Integration automatisch neu geladen.\n\nVerfügbare Werkzeuge (geschätzter Prompt-Kosten):\n\n{tools}"
+        "description": "Wählen Sie, welche Sonos-Werkzeuge der Conversation-Agent nutzen darf. Deaktivierte Werkzeuge werden dem Agenten verborgen, was Prompts kürzt und die erste Antwort beschleunigt. Sind alle Werkzeuge deaktiviert, werden alle Werkzeuge bereitgestellt. Beim Speichern wird die Integration automatisch neu geladen."
       }
     },
     "error": {

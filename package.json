@@ -1,7 +1,7 @@
 {
   "name": "ha-sonos-mcp",
   "private": true,
-  "version": "0.2.3",
+  "version": "0.2.5",
   "description": "Home Assistant integration for the official Sonos MCP server",
   "type": "module",
   "scripts": {

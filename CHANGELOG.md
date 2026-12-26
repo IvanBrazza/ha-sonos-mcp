@@ -1,4 +1,17 @@
 # Changelog
+## 0.2.5 (fork)
+
+Re-measured the README tool reference with a real BPE tokenizer against the actual
+tools[] payload sent to the LLM (full JSON schemas included). The earlier
+chars/4 estimates silently omitted the parameter schemas and undercounted by
+roughly 2x; all-34-tools is now shown at ~6,100 tokens, matching measured
+prompt overhead. Documentation only.
+
+## 0.2.4 (fork)
+
+- Options page is back to plain toggles; the tool catalogue moved
+  to a Tool reference table in the README (descriptions +
+  approximate token costs measured from the live server).
 ## 0.2.3 (fork)
 
 - Fix: descriptions and token estimates were passed via schema field

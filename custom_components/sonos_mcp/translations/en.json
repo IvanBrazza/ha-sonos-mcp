@@ -24,7 +24,7 @@
     "step": {
       "init": {
         "title": "Exposed tools",
-        "description": "Choose which Sonos tools the conversation agent may use. Switching a tool off hides it from the agent, which keeps prompts short and speeds up the first response. If every tool is switched off, all tools are exposed. Saving reloads the integration automatically.\n\nAvailable tools (approximate prompt cost):\n\n{tools}"
+        "description": "Choose which Sonos tools the conversation agent may use. Switching a tool off hides it from the agent, which keeps prompts short and speeds up the first response. If every tool is switched off, all tools are exposed. Saving reloads the integration automatically."
       }
     },
     "error": {
