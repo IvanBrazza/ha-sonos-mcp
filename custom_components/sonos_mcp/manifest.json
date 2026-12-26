@@ -1,7 +1,7 @@
 {
   "domain": "sonos_mcp",
   "name": "Sonos MCP",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "config_flow": true,
   "dependencies": ["mcp"],
   "documentation": "https://support.sonos.com/en-us/article/control-your-sonos-system-with-ai-using-sonos-27mcp",

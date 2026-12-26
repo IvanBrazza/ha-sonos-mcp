@@ -1,6 +1,5 @@
 """Connect the official Sonos MCP server through HA's native OAuth flow."""
 
-import json
 import logging
 from typing import Any, override
 
@@ -102,29 +101,12 @@ def _current_allowed(entry) -> set[str]:
     return {name.strip() for name in raw.splitlines() if name.strip()}
 
 
-
-def _estimate_schema_tokens(tool) -> int:
-    """Rough prompt cost of this tool (name + description + JSON schema).
-
-    Agents send each tool as JSON; ~4 characters per token is a good rule of
-    thumb for JSON schemas. Good enough to compare tools, not exact.
-    """
-    payload = json.dumps(
-        {
-            "name": tool.name,
-            "description": getattr(tool, "description", None) or "",
-            "parameters": getattr(tool, "inputSchema", None) or {},
-        },
-        ensure_ascii=False,
-    )
-    return max(1, round(len(payload) / 4))
-
-
 class SonosMcpOptionsFlow(OptionsFlowWithReload):
     """Pick exposed tools with one toggle per available tool.
 
-    Each tool the server offers gets a boolean field labelled with its name
-    and described with the tool's own description. Saving stores the selected
+    Each tool the server offers gets a boolean toggle labelled with its
+    name. Tool descriptions and approximate token costs live in the
+    repository README. Saving stores the selected
     names under allowed_tools; an empty selection means all tools (upstream
     behaviour). Changes apply when the entry reloads, which HA does
     automatically after the options flow finishes.
@@ -145,7 +127,6 @@ class SonosMcpOptionsFlow(OptionsFlowWithReload):
                 step_id="init",
                 data_schema=vol.Schema({}),
                 errors={"base": "no_tools"},
-                description_placeholders={"tools": ""},
             )
         if user_input is not None:
             selected = [name for name, enabled in user_input.items() if enabled]
@@ -155,7 +136,6 @@ class SonosMcpOptionsFlow(OptionsFlowWithReload):
 
         allowed = _current_allowed(self._config_entry)
         fields: dict[Any, Any] = {}
-        lines = []
         for tool in tools:
             fields[
                 vol.Optional(
@@ -163,15 +143,4 @@ class SonosMcpOptionsFlow(OptionsFlowWithReload):
                     default=(not allowed) or (tool.name in allowed),
                 )
             ] = selector.BooleanSelector()
-            text = (tool.description or "").strip() or "No description"
-            lines.append(
-                f"{tool.name} — {text} — ~{_estimate_schema_tokens(tool)} tokens"
-            )
-        # The config-flow UI renders field help text only from static
-        # translations, which cannot cover dynamic tool names. The step
-        # description accepts a runtime string, so the catalogue lives there.
-        return self.async_show_form(
-            step_id="init",
-            data_schema=vol.Schema(fields),
-            description_placeholders={"tools": chr(10).join(lines)},
-        )
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(fields))

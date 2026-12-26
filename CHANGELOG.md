@@ -1,4 +1,9 @@
 # Changelog
+## 0.2.4 (fork)
+
+- Options page is back to plain toggles; the tool catalogue moved
+  to a Tool reference table in the README (descriptions +
+  approximate token costs measured from the live server).
 ## 0.2.3 (fork)
 
 - Fix: descriptions and token estimates were passed via schema field

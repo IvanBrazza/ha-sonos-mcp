@@ -57,16 +57,79 @@ existing config entry; it contains the registered client ID and OAuth tokens.
 
 ## Tool allowlist (fork)
 
-Under **Settings → Devices & services → Sonos MCP → Configure**, every tool
-the Sonos MCP server offers gets a toggle with the tool's own description.
-The Configure page lists every tool with its description and approximate token
-cost above the toggles, so you can see what each one adds to the agent prompt. Tools you switch off are
+Under **Settings → Devices & services → Sonos MCP → Configure**, every tool the Sonos MCP server offers gets a toggle.
+Descriptions and approximate prompt costs are listed in the [Tool reference](#tool-reference) section. Tools you switch off are
 dropped from the tool list shown to conversation
 agents, which shrinks Assist prompts and reduces time-to-first-token. If
 every tool is switched off, all tools are exposed (no filtering). Saving
 reloads the entry automatically. Older installations that used the
 multi-line text field keep working; the format migrates on the next save.
 
+
+## Tool reference
+
+Approximate prompt cost of each tool (name + description + JSON schema, measured against the live Sonos server, Dec 2026). Estimates use a chars/4 heuristic: fine for comparing tools, not exact token counts.
+
+### Discovery
+
+| Tool | ~Tokens | What it does |
+| --- | --- | --- |
+| get_households_and_groups_and_players | 258 | Households, groups (with playback state) and players with capabilities/models. Call it first, and again after any grouping change — group IDs go stale. |
+| get_registered_music_services | 98 | Music services set up on the household. |
+
+### Playback control
+
+| Tool | ~Tokens | What it does |
+| --- | --- | --- |
+| resume | 88 | Unpause / continue playback on a group. |
+| pause | 76 | Pause playback on a group. |
+| skip_to_next_track | 42 | Skip to the next track. |
+| skip_to_previous_track | 46 | Skip to the previous track. |
+| seek | 65 | Jump to an absolute time or +/-delta within the current track. |
+| get_now_playing | 120 | What is playing: source, track/artist/album/duration, next track. Call it every time the user asks. |
+| get_shuffle_repeat_crossfade | 52 | Shuffle, repeat and crossfade settings for a group. |
+| set_shuffle_repeat_crossfade | 124 | Change shuffle/repeat/repeat_one/crossfade; applies from the next track. |
+| get_night_sound_and_speech_enhancement | 123 | Night Sound / Speech Enhancement state (soundbars only). |
+| set_night_sound_and_speech_enhancement | 122 | Set Night Sound / Speech Enhancement (soundbars only). |
+
+### Starting content
+
+| Tool | ~Tokens | What it does |
+| --- | --- | --- |
+| play_track | 22 | Play a specific track. |
+| play_album | 22 | Play an album. |
+| play_artist | 28 | Play an artist mix. |
+| play_playlist | 42 | Play a music-service playlist. |
+| play_radio | 181 | Play a named live radio station or hosted show. |
+| play_station | 137 | Play an endless station generated from a seed (artist/track/name). |
+| play_sonos_playlist | 53 | Play a Sonos-app playlist (ID from get_sonos_playlists). |
+| play_sonos_favorite | 39 | Play a Sonos favorite (ID from get_sonos_favorites). |
+| play_player_line_in | 116 | Play a player line-in source (turntable etc.) on a group. |
+| get_sonos_favorites | 123 | List Sonos favorites (name + ID). |
+| get_sonos_playlists | 100 | List Sonos playlists (name, ID, track count). |
+
+### Volume
+
+| Tool | ~Tokens | What it does |
+| --- | --- | --- |
+| get_player_volume | 64 | Volume and mute state of a single player. |
+| set_player_volume | 84 | Set player volume (does not change mute). |
+| adjust_player_volume | 88 | Turn player volume up/down by a delta. |
+| set_player_mute | 58 | Mute/unmute a single player. |
+| get_group_volume | 80 | Volume and mute state of a group (average of its players). |
+| set_group_volume | 141 | Set group volume; scales players proportionally, unmutes if muted. |
+| adjust_group_volume | 146 | Turn group volume up/down proportionally; unmutes if muted. |
+| set_group_mute | 59 | Mute/unmute all players in a group. |
+
+### Grouping
+
+| Tool | ~Tokens | What it does |
+| --- | --- | --- |
+| add_players_to_group | 213 | Add players to a group (they adopt its audio). Re-call discovery afterwards. |
+| remove_players_from_group | 171 | Remove players (they stop; the rest continues). Re-call discovery afterwards. |
+| move_audio_to_players | 253 | Move current audio to a new set of players, atomically. Re-call discovery afterwards. |
+
+**Totals:** exposing all 34 tools costs ~3,434 tokens of schema overhead in every agent prompt. A minimal voice set (get_households_and_groups_and_players, resume, pause, skip_to_next_track, skip_to_previous_track, get_now_playing, play_track, play_playlist, play_station) is ~831 tokens (~76% less).
 
 ## OAuth refresh and troubleshooting
 
