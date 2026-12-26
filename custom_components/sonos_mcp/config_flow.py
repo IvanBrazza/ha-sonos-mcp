@@ -16,6 +16,7 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.config_entry_oauth2_flow import AbstractOAuth2FlowHandler
 
 from .const import CONF_ALLOWED_TOOLS
+from .coordinator import SonosMcpConfigEntry, SonosMcpCoordinator, allowed_tools
 from .oauth import DOMAIN, MCP_URL, SonosOAuth, register_client
 
 _LOGGER = logging.getLogger(__name__)
@@ -25,7 +26,8 @@ class SonosMcpConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
     """A fixed-endpoint OAuth public client; no manual credentials or proxy."""
 
     DOMAIN = DOMAIN
-    VERSION = 1
+    # Older integration releases would interpret an empty selection as all tools.
+    VERSION = 2
     logger = _LOGGER
 
     def __init__(self) -> None:
@@ -66,7 +68,7 @@ class SonosMcpConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         entry_data = {CONF_URL: MCP_URL, CONF_CLIENT_ID: self.client_id, **data}
         if self.source == SOURCE_REAUTH:
             return self.async_update_reload_and_abort(
-                self._get_reauth_entry(), data=entry_data
+                self._get_reauth_entry(), data_updates=entry_data
             )
         return self.async_create_entry(title="Sonos MCP", data=entry_data)
 
@@ -88,41 +90,23 @@ class SonosMcpConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
 
     @staticmethod
     @override
-    def async_get_options_flow(config_entry):
-        """Expose the tool allowlist as a reconfigure option."""
-        return SonosMcpOptionsFlow(config_entry)
-
-
-def _current_allowed(entry) -> set[str]:
-    """Normalise the stored allowlist (list or legacy multi-line string)."""
-    raw = entry.options.get(CONF_ALLOWED_TOOLS) or ""
-    if isinstance(raw, list):
-        return {str(name).strip() for name in raw if str(name).strip()}
-    return {name.strip() for name in raw.splitlines() if name.strip()}
+    def async_get_options_flow(
+        config_entry: SonosMcpConfigEntry,
+    ) -> OptionsFlowWithReload:
+        """Open the tool exposure options."""
+        return SonosMcpOptionsFlow()
 
 
 class SonosMcpOptionsFlow(OptionsFlowWithReload):
-    """Pick exposed tools with one toggle per available tool.
-
-    Each tool the server offers gets a boolean toggle labelled with its
-    name. Tool descriptions and approximate token costs live in the
-    repository README. Saving stores the selected
-    names under allowed_tools; an empty selection means all tools (upstream
-    behaviour). Changes apply when the entry reloads, which HA does
-    automatically after the options flow finishes.
-    """
-
-    def __init__(self, config_entry) -> None:
-        self._config_entry = config_entry
+    """Pick exposed tools with one toggle per discovered tool."""
 
     @override
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        from . import get_all_tools
-
-        tools = get_all_tools(self._config_entry)
-        if not tools:
+        entry: SonosMcpConfigEntry = self.config_entry
+        coordinator: SonosMcpCoordinator | None = getattr(entry, "runtime_data", None)
+        if coordinator is None or not coordinator.all_tools:
             return self.async_show_form(
                 step_id="init",
                 data_schema=vol.Schema({}),
@@ -131,16 +115,14 @@ class SonosMcpOptionsFlow(OptionsFlowWithReload):
         if user_input is not None:
             selected = [name for name, enabled in user_input.items() if enabled]
             return self.async_create_entry(
-                data={CONF_ALLOWED_TOOLS: selected}
+                data={**entry.options, CONF_ALLOWED_TOOLS: selected}
             )
 
-        allowed = _current_allowed(self._config_entry)
-        fields: dict[Any, Any] = {}
-        for tool in tools:
-            fields[
-                vol.Optional(
-                    tool.name,
-                    default=(not allowed) or (tool.name in allowed),
-                )
-            ] = selector.BooleanSelector()
+        allowed = allowed_tools(entry.options)
+        fields = {
+            vol.Optional(
+                tool.name, default=allowed is None or tool.name in allowed
+            ): selector.BooleanSelector()
+            for tool in coordinator.all_tools
+        }
         return self.async_show_form(step_id="init", data_schema=vol.Schema(fields))

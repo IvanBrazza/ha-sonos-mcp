@@ -24,11 +24,11 @@
     "step": {
       "init": {
         "title": "Exposed tools",
-        "description": "Choose which Sonos tools the conversation agent may use. Switching a tool off hides it from the agent, which keeps prompts short and speeds up the first response. If every tool is switched off, all tools are exposed. Saving reloads the integration automatically."
+        "description": "Choose which Sonos tools the conversation agent may use. Switch every tool off to expose none. Saving reloads the integration automatically."
       }
     },
     "error": {
-      "no_tools": "The Sonos MCP server did not return a tool list. Reconnect the integration, then try again."
+      "no_tools": "No Sonos tools are available to configure. Check the integration connection and try again."
     }
   }
 }

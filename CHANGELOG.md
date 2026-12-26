@@ -1,11 +1,18 @@
 # Changelog
+## Unreleased
+
+- Filter the Sonos tool catalogue after every successful discovery. The
+  options form continues to show disabled tools.
+- Turning every tool off now exposes no Sonos tools. Existing empty
+  allowlists are migrated to preserve unrestricted access.
+- Verify native MCP tool namespacing, options reload and OAuth compatibility
+  on Home Assistant 2026.9.4 and 2026.12.2.
+- Clarify the README token estimates and add a local measurement script.
+
 ## 0.2.5 (fork)
 
-Re-measured the README tool reference with a real BPE tokenizer against the actual
-tools[] payload sent to the LLM (full JSON schemas included). The earlier
-chars/4 estimates silently omitted the parameter schemas and undercounted by
-roughly 2x; all-34-tools is now shown at ~6,100 tokens, matching measured
-prompt overhead. Documentation only.
+Updated the README tool estimates using a BPE tokenizer and including full
+parameter schemas in the measured tool definitions.
 
 ## 0.2.4 (fork)
 

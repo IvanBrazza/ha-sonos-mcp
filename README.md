@@ -18,7 +18,7 @@ require a client secret. Sonos authorization is performed in the browser.
 
 ## Compatibility
 
-- Tested against Home Assistant Core **2026.12.2** / Python **3.14**.
+- Requires Home Assistant Core **2026.9.4** or later. Local tests cover **2026.9.4** and **2026.12.2** on Python **3.14**.
 - Uses internal native HA MCP classes. Recheck compatibility before upgrading HA.
 - This is a custom integration, not an official Sonos or Home Assistant release.
 
@@ -55,20 +55,28 @@ control playback through the selected agent and authorized Sonos tools.
 For an update, replace only the integration's files and restart HA. Keep the
 existing config entry; it contains the registered client ID and OAuth tokens.
 
-## Tool allowlist (fork)
+## Tool allowlist
 
-Under **Settings → Devices & services → Sonos MCP → Configure**, every tool the Sonos MCP server offers gets a toggle.
-Descriptions and approximate prompt costs are listed in the [Tool reference](#tool-reference) section. Tools you switch off are
-dropped from the tool list shown to conversation
-agents, which shrinks Assist prompts and reduces time-to-first-token. If
-every tool is switched off, all tools are exposed (no filtering). Saving
-reloads the entry automatically. Older installations that used the
-multi-line text field keep working; the format migrates on the next save.
+Open **Settings → Devices & services → Sonos MCP → Configure** to choose
+which tools to expose to conversation agents. Before a selection is saved,
+all discovered tools are exposed. After saving, only the enabled tools are
+exposed. Turn every toggle off to expose zero Sonos tools. Saving reloads
+the entry automatically.
 
+On upgrade, an empty allowlist from an older fork release is cleared so
+the entry continues to expose all tools. Non-empty legacy multiline
+allowlists are still supported and are stored as a list on the next save.
+The upgrade moves entries to version 2. To roll back to an older integration
+release, restore a Home Assistant backup taken before the migration.
 
 ## Tool reference
 
-Prompt cost of each tool, measured with a BPE tokenizer (cl100k) against the actual tools[] entry sent to the LLM: full JSON schema, function wrapper included. Your model tokenizer may differ by roughly 10%.
+These historical estimates come from the fork's v0.2.5 measurement of
+individual provider-formatted `tools` entries using tiktoken's
+`cl100k_base` encoding. Each entry included the function name, description,
+and full parameter schema. The original payload is unavailable for
+reproducing those exact figures. Counts vary with the schema, provider
+format, serialization, and model tokenizer.
 
 ### Discovery
 
@@ -129,7 +137,27 @@ Prompt cost of each tool, measured with a BPE tokenizer (cl100k) against the act
 | remove_players_from_group | 216 | Remove players (they stop; the rest continues). Re-call discovery afterwards. |
 | move_audio_to_players | 296 | Move current audio to a new set of players, atomically. Re-call discovery afterwards. |
 
-**Totals:** exposing all 34 tools costs ~6,118 tokens in tools[] plus ~378 tokens where the system prompt lists the tool names (~6,500 in total — about a third of a ~19,800-token Assist prompt). A minimal voice set (get_households_and_groups_and_players, resume, pause, skip_to_next_track, skip_to_previous_track, get_now_playing, play_track, play_playlist, play_station) is ~2,007 tokens, ~69% less.
+The 34 entries add up to **6,118 tokens**. A nine-tool voice set
+(`get_households_and_groups_and_players`, `resume`, `pause`,
+`skip_to_next_track`, `skip_to_previous_track`, `get_now_playing`,
+`play_track`, `play_playlist`, and `play_station`) adds up to **1,629 tokens**,
+about **73% fewer tokens** in the tool definitions. These sums exclude array
+framing, any separate tool-name list in the system prompt, and provider
+prompt formatting. Fewer tool definitions reduce prompt input. Response
+latency depends on the model, provider, and prompt cache behavior.
+
+To measure another catalogue, save the provider-formatted `tools` array
+locally as JSON and run:
+
+```sh
+uv run scripts/measure-tool-tokens.py tools.json
+uv run scripts/measure-tool-tokens.py tools.json --tool sonos-remote__get_now_playing
+```
+
+Use the exact names in your input for `--tool`, including any namespace.
+The script counts each definition and the compact JSON array. It works
+from local input and requires no Sonos or Home Assistant credentials. The
+first run may download the tokenizer data.
 
 ## OAuth refresh and troubleshooting
 
@@ -156,14 +184,17 @@ an isolated environment. No npm dependencies are required.
 
 ```sh
 npm test
+npm test -- 2026.9.4
 npm run build
 ```
 
-- `verify.mjs`: exercises real HA classes using synthetic credentials and
-  isolated request doubles, including refresh rotation and header-only reauth.
-  It does not contact a live Sonos household or validate a production token.
-- `build.mjs`: packages only the eight integration source/translation files
-  into `dist/sonos-mcp-<version>.zip` and reports its SHA-256.
+- `verify.mjs` exercises real HA setup, migration, options reload and MCP API
+  behavior using synthetic credentials and a simulated Sonos server. The
+  default run uses HA 2026.12.2 with MCP 2.3.0. The baseline run uses HA
+  2026.9.4 with MCP 1.26.0. Run the baseline on Linux if its Python process
+  crashes during shutdown on macOS.
+- `build.mjs` packages the integration source and EN/DE translations into
+  `dist/sonos-mcp-<version>.zip` and reports its SHA-256.
 - `dist/`, browser artifacts, runtime state and credentials are ignored.
 
 ## Credentials and removal
@@ -181,3 +212,4 @@ and restart HA. The normal Sonos integration is independent.
 - [Sonos protected-resource metadata](https://mcp.ws.sonos.com/.well-known/oauth-protected-resource)
 - [HA 2026.9.4 MCP implementation](https://github.com/home-assistant/core/tree/2026.9.4/homeassistant/components/mcp)
 - [HA 2026.9.4 OAuth helpers](https://github.com/home-assistant/core/blob/2026.9.4/homeassistant/helpers/config_entry_oauth2_flow.py)
+- [HA 2026.12.2 MCP implementation](https://github.com/home-assistant/core/tree/2026.12.2/homeassistant/components/mcp)
