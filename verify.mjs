@@ -29,6 +29,8 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 from urllib.parse import parse_qs, urlparse
 
+import httpx2
+httpx2.alias_httpx()
 import httpx
 from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import ConfigEntries
@@ -115,8 +117,8 @@ async def check():
     assert failure['errors'] == {'base': 'cannot_register'}
     checks += 1
 
-    fake_coordinator = SimpleNamespace(async_config_entry_first_refresh=AsyncMock(), data=[], async_set_updated_data=MagicMock())
-    entry = SimpleNamespace(data={'client_id': 'registered-client', 'token': {
+    fake_coordinator = SimpleNamespace(async_config_entry_first_refresh=AsyncMock(), data=[], async_set_updated_data=MagicMock(), server_info=SimpleNamespace(server_info=SimpleNamespace(name='Sonos MCP')))
+    entry = SimpleNamespace(data={'client_id': 'registered-client', 'server_name': 'Sonos MCP', 'token': {
         'access_token': 'test', 'refresh_token': 'test-refresh', 'expires_in': 3600, 'expires_at': 9999999999
     }}, options={}, entry_id='test-entry', title='Sonos MCP', async_on_unload=lambda callback: None)
     with patch.object(integration, 'ModelContextProtocolCoordinator', return_value=fake_coordinator), patch.object(integration.llm, 'async_register_api') as register:
@@ -134,9 +136,10 @@ async def check():
         async_config_entry_first_refresh=AsyncMock(),
         data=[dropped_tool, kept_tool],
         async_set_updated_data=MagicMock(),
+        server_info=SimpleNamespace(server_info=SimpleNamespace(name='Sonos MCP')),
     )
     entry = SimpleNamespace(
-        data={'client_id': 'registered-client', 'token': {
+        data={'client_id': 'registered-client', 'server_name': 'Sonos MCP', 'token': {
             'access_token': 'test', 'refresh_token': 'test-refresh', 'expires_in': 3600, 'expires_at': 9999999999
         }},
         options={'allowed_tools': 'get_now_playing\ncreate_playlist_typo'},
@@ -197,14 +200,14 @@ async def check():
     checks += 1
 
     await hass.async_stop(force=True)
-    print(json.dumps({'ha_version': '2026.9.4', 'native_checks_passed': checks}))
+    print(json.dumps({"ha_version": "2026.12.2", "native_checks_passed": checks}))
 
 asyncio.run(check())
 `;
 
 const result = spawnSync("uv", [
   "run", "--python", "3.14",
-  "--with", "homeassistant==2026.9.4", "--with", "mcp==1.26.0",
+  "--with", "homeassistant==2026.12.2", "--with", "mcp", "--with", "jsonschema",
   "python", "-c", nativeChecks,
 ], { cwd: root, encoding: "utf8", timeout: 600_000, maxBuffer: 4 * 1024 * 1024 });
 process.stdout.write(result.stdout ?? "");

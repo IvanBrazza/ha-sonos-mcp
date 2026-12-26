@@ -5,6 +5,10 @@ Fork additions (IvanBrazza):
   Tools not in the allowlist are dropped from the tool list so they
   never reach the conversation agent's prompt. Empty allowlist = all
   tools (upstream behaviour).
+- Backport of the HA core server_name persistence fix (components/mcp
+  __init__.py): this component sets up the coordinator itself, so it must
+  persist server_name on the config entry like core does for native entries.
+
 """
 
 import logging
@@ -17,7 +21,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import llm
 from homeassistant.helpers.config_entry_oauth2_flow import OAuth2Session
 
-from .const import CONF_ALLOWED_TOOLS
+from .const import CONF_ALLOWED_TOOLS, CONF_SERVER_NAME
 from .oauth import DOMAIN, SonosOAuth
 
 _LOGGER = logging.getLogger(__name__)
@@ -36,6 +40,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: SonosMcpConfigEntry) -> 
 
     coordinator = ModelContextProtocolCoordinator(hass, entry, token_manager)
     await coordinator.async_config_entry_first_refresh()
+
+    # Backport of the HA core fix in components/mcp/__init__.py: persist the
+    # upstream server name so tool naming is stable. Core only applies this to
+    # entries set up by its own mcp integration; this custom component sets up
+    # the coordinator itself, so the fix must live here too.
+    assert coordinator.server_info is not None
+    server_name = coordinator.server_info.server_info.name
+    if entry.data.get(CONF_SERVER_NAME) != server_name:
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_SERVER_NAME: server_name}
+        )
 
     allowed = [
         name.strip()
