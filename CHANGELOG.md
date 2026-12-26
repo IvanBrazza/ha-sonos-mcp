@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 (fork)
+
+- Add an optional tool allowlist, editable via the integration's options
+  flow (Configure) without re-authenticating. One tool name per line;
+  empty means all tools (upstream behaviour). Filtered tools are dropped
+  from the list exposed to conversation agents, shrinking LLM prompts.
+- Backport the HA core server_name persistence fix from
+  components/mcp/__init__.py (required on HA 2026.12.x).
+
+
 ## 0.1.1
 
 - Fix reauthorization after an MCP HTTP 401: read the OAuth client ID from

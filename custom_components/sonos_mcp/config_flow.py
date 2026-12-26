@@ -6,10 +6,15 @@ from typing import Any, override
 import voluptuous as vol
 
 from homeassistant.components.mcp.config_flow import validate_input
-from homeassistant.config_entries import SOURCE_REAUTH, ConfigFlowResult
+from homeassistant.config_entries import (
+    SOURCE_REAUTH,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
 from homeassistant.const import CONF_ACCESS_TOKEN, CONF_CLIENT_ID, CONF_TOKEN, CONF_URL
 from homeassistant.helpers.config_entry_oauth2_flow import AbstractOAuth2FlowHandler
 
+from .const import CONF_ALLOWED_TOOLS
 from .oauth import DOMAIN, MCP_URL, SonosOAuth, register_client
 
 _LOGGER = logging.getLogger(__name__)
@@ -79,3 +84,43 @@ class SonosMcpConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
             )
         self.flow_impl = SonosOAuth(self.hass, self.client_id)
         return await self.async_step_auth()
+
+    @staticmethod
+    @override
+    def async_get_options_flow(config_entry):
+        """Expose the tool allowlist as a reconfigure option."""
+        return SonosMcpOptionsFlow(config_entry)
+
+
+class SonosMcpOptionsFlow(OptionsFlowWithReload):
+    """Tweak the tool allowlist without re-authenticating.
+
+    The allowlist is one tool name per line. Empty means expose all
+    tools (upstream behaviour). Changes apply when the entry reloads,
+    which HA does automatically after the options flow finishes.
+    """
+
+    def __init__(self, config_entry) -> None:
+        self._config_entry = config_entry
+
+    @override
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        current = self._config_entry.options.get(CONF_ALLOWED_TOOLS, "")
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(
+                        CONF_ALLOWED_TOOLS,
+                        default=current,
+                        description={
+                            "suggested_value": current,
+                        },
+                    ): str,
+                }
+            ),
+        )
